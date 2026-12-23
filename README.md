@@ -49,7 +49,7 @@ Entity não é usada como request/response da API.
 docker compose up -d
 ```
 
-PostgreSQL em `localhost:5432`, banco `finance_control` (usuário/senha: `postgres`/`postgres`).
+PostgreSQL em `localhost:5433`, banco `finance_control` (usuário/senha: `postgres`/`postgres`).
 
 ## Autenticação
 
@@ -103,7 +103,7 @@ Variáveis de ambiente em produção:
 | `SPRING_DATASOURCE_PASSWORD` | sim | |
 | `APP_JWT_SECRET` | sim | mínimo 32 caracteres; não use o default de dev |
 | `APP_JWT_EXPIRATION_MS` | não | padrão `3600000` |
-| `APP_CORS_ORIGINS` | não | origens/padrões separados por vírgula; produção: `http://localhost:4200,https://*.vercel.app` |
+| `APP_CORS_ORIGINS` | sim em produção | só a URL do frontend publicado (ex.: `https://seu-app.vercel.app`). Local usa `http://localhost:4200` |
 | `PORT` | injetada pelo Render | a API escuta `0.0.0.0:$PORT` |
 
 Health check: `GET /health`.
