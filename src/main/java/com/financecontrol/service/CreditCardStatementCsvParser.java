@@ -15,6 +15,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Pattern;
 import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVParser;
 import org.apache.commons.csv.CSVRecord;
@@ -26,6 +27,11 @@ public class CreditCardStatementCsvParser {
 	private static final String HEADER_DATE = "date";
 	private static final String HEADER_TITLE = "title";
 	private static final String HEADER_AMOUNT = "amount";
+
+	/** Titles banks give to the payment of the previous statement. Any other negative line is a refund. */
+	private static final Pattern STATEMENT_PAYMENT = Pattern.compile(
+			"^(pagamento|pagto|pgto|pag boleto)\\b.*",
+			Pattern.CASE_INSENSITIVE);
 
 	public CreditCardStatementParseResult parse(InputStream inputStream) {
 		try (PushbackInputStream pushback = new PushbackInputStream(inputStream, 3);
@@ -47,25 +53,25 @@ public class CreditCardStatementCsvParser {
 
 			for (CSVRecord record : csvParser) {
 				recordNumber = record.getRecordNumber();
-				ParsedAmount parsedAmount = parseAmount(
+				BigDecimal amount = parseAmount(
 						getRequired(record, normalizedHeaders, HEADER_AMOUNT, recordNumber),
 						recordNumber);
-
-				if (parsedAmount.negativeOrZero()) {
-					skippedCount++;
-					continue;
-				}
 
 				LocalDate date = parseDate(
 						getRequired(record, normalizedHeaders, HEADER_DATE, recordNumber),
 						recordNumber);
 				String title = getRequired(record, normalizedHeaders, HEADER_TITLE, recordNumber);
 
-				lines.add(new CreditCardStatementLine(date, title, parsedAmount.value()));
+				if (amount.signum() == 0 || isStatementPayment(title, amount)) {
+					skippedCount++;
+					continue;
+				}
+
+				lines.add(new CreditCardStatementLine(date, title, amount));
 			}
 
 			if (lines.isEmpty()) {
-				throw new CsvImportException("CSV has no importable transactions after skipping negative amounts");
+				throw new CsvImportException("CSV has no importable transactions after skipping statement payments");
 			}
 
 			return new CreditCardStatementParseResult(lines, skippedCount);
@@ -79,6 +85,10 @@ public class CreditCardStatementCsvParser {
 		catch (IllegalArgumentException ex) {
 			throw new CsvImportException("Invalid CSV format: " + ex.getMessage(), ex);
 		}
+	}
+
+	private boolean isStatementPayment(String title, BigDecimal amount) {
+		return amount.signum() < 0 && STATEMENT_PAYMENT.matcher(title).matches();
 	}
 
 	private InputStream stripBom(PushbackInputStream inputStream) throws IOException {
@@ -162,7 +172,7 @@ public class CreditCardStatementCsvParser {
 		}
 	}
 
-	private ParsedAmount parseAmount(String rawAmount, long recordNumber) {
+	private BigDecimal parseAmount(String rawAmount, long recordNumber) {
 		String normalized = rawAmount
 				.replace("\"", "")
 				.replace(" ", "")
@@ -170,16 +180,12 @@ public class CreditCardStatementCsvParser {
 				.replace(',', '.');
 
 		try {
-			BigDecimal value = new BigDecimal(normalized);
-			return new ParsedAmount(value, value.signum() <= 0);
+			return new BigDecimal(normalized);
 		}
 		catch (NumberFormatException ex) {
 			throw new CsvImportException(
 					"Line " + recordNumber + ": invalid amount '" + rawAmount + "'",
 					ex);
 		}
-	}
-
-	private record ParsedAmount(BigDecimal value, boolean negativeOrZero) {
 	}
 }

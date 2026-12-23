@@ -9,6 +9,7 @@ import java.io.ByteArrayInputStream;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class CreditCardStatementCsvParserTest {
@@ -16,7 +17,7 @@ class CreditCardStatementCsvParserTest {
 	private final CreditCardStatementCsvParser parser = new CreditCardStatementCsvParser();
 
 	@Test
-	void shouldParseValidRowsAndSkipNegatives() {
+	void shouldParseValidRowsAndSkipPayment() {
 		String csv = """
 				date,title,amount
 				2026-08-06,Ifd*Padaria Cheiro de,"27,58"
@@ -57,7 +58,7 @@ class CreditCardStatementCsvParserTest {
 	}
 
 	@Test
-	void shouldFailWhenOnlyNegativesRemain() {
+	void shouldFailWhenOnlyPaymentsRemain() {
 		String csv = """
 				date,title,amount
 				2026-07-08,Pagamento recebido,"- 579,28"
@@ -86,6 +87,24 @@ class CreditCardStatementCsvParserTest {
 		assertEquals(1, result.skippedCount());
 		assertEquals("Uber UBER * PENDING", result.lines().getFirst().title());
 		assertEquals(new BigDecimal("11.25"), result.lines().getFirst().amount());
+	}
+
+	@Test
+	void shouldKeepRefundsAsNegativeAmounts() {
+		String csv = """
+				date,title,amount
+				2026-10-12,iFood - NuPay,"75,38"
+				2026-10-12,iFood - NuPay,"- 12,10"
+				2026-10-10,IOF de volta de Cursor Ai Powered Ide,"- 3,83"
+				2026-10-08,Pagamento recebido,"- 3.615,10"
+				""";
+
+		CreditCardStatementParseResult result = parser.parse(toStream(csv));
+
+		assertEquals(1, result.skippedCount());
+		assertEquals(
+				List.of(new BigDecimal("75.38"), new BigDecimal("-12.10"), new BigDecimal("-3.83")),
+				result.lines().stream().map(CreditCardStatementLine::amount).toList());
 	}
 
 	private ByteArrayInputStream toStream(String csv) {
