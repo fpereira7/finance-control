@@ -84,6 +84,14 @@ A migration `V6__add_users_and_ownership.sql`:
 
 Em ambientes com dados reais, altere a senha ou migre esses registros para uma conta definitiva.
 
+## Contas fixas
+
+`/api/recurring-expenses` guarda o cadastro da conta (`endMonth` nulo = sem fim). Os lançamentos mensais são criados quando o mês é consultado em despesas ou no resumo, até 24 meses à frente. Não há agendador, porque a API pode estar hibernando na virada do mês.
+
+- `PUT` e `DELETE` em `/api/monthly-expenses/{id}` aceitam `?scope=THIS` (padrão) ou `?scope=THIS_AND_FUTURE`
+- `PATCH /api/recurring-expenses/{id}/end` encerra a conta ou remove o fim
+- Meses já pagos não são alterados pelas operações em série
+
 ## Executar a API
 
 ```bash

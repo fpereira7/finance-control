@@ -13,6 +13,7 @@ import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.UUID;
 
 @Entity
 @Table(name = "monthly_expenses")
@@ -44,6 +45,19 @@ public class MonthlyExpense {
 
 	@Column(name = "user_id", nullable = false)
 	private Long userId;
+
+	@Column(name = "recurrence_group_id")
+	private UUID recurrenceGroupId;
+
+	@Column(length = 255)
+	private String description;
+
+	@Column(name = "recurring_expense_id")
+	private Long recurringExpenseId;
+
+	/** Month this row stands for in its fixed bill, even if the due date is moved. */
+	@Column(name = "reference_month")
+	private LocalDate referenceMonth;
 
 	@PrePersist
 	void onCreate() {
@@ -119,5 +133,37 @@ public class MonthlyExpense {
 
 	public void setUserId(Long userId) {
 		this.userId = userId;
+	}
+
+	public UUID getRecurrenceGroupId() {
+		return recurrenceGroupId;
+	}
+
+	public void setRecurrenceGroupId(UUID recurrenceGroupId) {
+		this.recurrenceGroupId = recurrenceGroupId;
+	}
+
+	public String getDescription() {
+		return description;
+	}
+
+	public void setDescription(String description) {
+		this.description = description;
+	}
+
+	public Long getRecurringExpenseId() {
+		return recurringExpenseId;
+	}
+
+	public void setRecurringExpenseId(Long recurringExpenseId) {
+		this.recurringExpenseId = recurringExpenseId;
+	}
+
+	public LocalDate getReferenceMonth() {
+		return referenceMonth;
+	}
+
+	public void setReferenceMonth(LocalDate referenceMonth) {
+		this.referenceMonth = referenceMonth;
 	}
 }

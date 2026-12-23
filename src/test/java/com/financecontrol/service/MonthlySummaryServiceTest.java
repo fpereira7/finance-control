@@ -38,6 +38,9 @@ class MonthlySummaryServiceTest {
 	@Mock
 	private AuthenticatedUserAccessor authenticatedUserAccessor;
 
+	@Mock
+	private RecurringExpenseGenerator recurringExpenseGenerator;
+
 	@InjectMocks
 	private MonthlySummaryService monthlySummaryService;
 

@@ -8,9 +8,11 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -48,6 +50,25 @@ public interface MonthlyExpenseRepository
 			LocalDate startDate,
 			LocalDate endDate,
 			PaymentStatus paymentStatus);
+
+	@Query("select e.referenceMonth from MonthlyExpense e where e.recurringExpenseId = :recurringExpenseId")
+	Set<LocalDate> findReferenceMonths(@Param("recurringExpenseId") Long recurringExpenseId);
+
+	List<MonthlyExpense> findByRecurringExpenseIdAndReferenceMonthAfterAndPaymentStatus(
+			Long recurringExpenseId,
+			LocalDate referenceMonth,
+			PaymentStatus paymentStatus);
+
+	@Modifying(flushAutomatically = true)
+	@Query("""
+			delete from MonthlyExpense e
+			where e.recurringExpenseId = :recurringExpenseId
+			  and e.referenceMonth > :referenceMonth
+			  and e.paymentStatus = com.financecontrol.entity.PaymentStatus.PENDING
+			""")
+	void deletePendingAfter(
+			@Param("recurringExpenseId") Long recurringExpenseId,
+			@Param("referenceMonth") LocalDate referenceMonth);
 
 	static Specification<MonthlyExpense> withFilters(
 			Long userId,

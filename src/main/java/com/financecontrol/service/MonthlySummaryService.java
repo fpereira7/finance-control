@@ -9,6 +9,7 @@ import com.financecontrol.repository.SalaryRepository;
 import com.financecontrol.security.AuthenticatedUserAccessor;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,22 +20,26 @@ public class MonthlySummaryService {
 	private final MonthlyExpenseRepository monthlyExpenseRepository;
 	private final CreditCardTransactionRepository creditCardTransactionRepository;
 	private final AuthenticatedUserAccessor authenticatedUserAccessor;
+	private final RecurringExpenseGenerator recurringExpenseGenerator;
 
 	public MonthlySummaryService(
 			SalaryRepository salaryRepository,
 			MonthlyExpenseRepository monthlyExpenseRepository,
 			CreditCardTransactionRepository creditCardTransactionRepository,
-			AuthenticatedUserAccessor authenticatedUserAccessor) {
+			AuthenticatedUserAccessor authenticatedUserAccessor,
+			RecurringExpenseGenerator recurringExpenseGenerator) {
 		this.salaryRepository = salaryRepository;
 		this.monthlyExpenseRepository = monthlyExpenseRepository;
 		this.creditCardTransactionRepository = creditCardTransactionRepository;
 		this.authenticatedUserAccessor = authenticatedUserAccessor;
+		this.recurringExpenseGenerator = recurringExpenseGenerator;
 	}
 
-	@Transactional(readOnly = true)
+	@Transactional
 	public MonthlySummaryResponse getSummary(int year, int month) {
 		validateYearMonth(year, month);
 		Long userId = authenticatedUserAccessor.requireUserId();
+		recurringExpenseGenerator.generateThrough(userId, YearMonth.of(year, month));
 
 		LocalDate startDate = LocalDate.of(year, month, 1);
 		LocalDate endDate = startDate.withDayOfMonth(startDate.lengthOfMonth());
