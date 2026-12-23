@@ -84,7 +84,8 @@ class CreditCardImportServiceTest {
 
 		when(importBatchRepository.existsByUserIdAndFileNameIgnoreCase(USER_ID, "bradesco_2026-07-20.csv"))
 				.thenReturn(false);
-		when(importBatchRepository.existsByUserIdAndReferenceYearAndReferenceMonth(USER_ID, 2026, 7))
+		when(importBatchRepository.existsByUserIdAndCardNameIgnoreCaseAndReferenceYearAndReferenceMonth(
+				USER_ID, "bradesco", 2026, 7))
 				.thenReturn(true);
 
 		assertThrows(BusinessException.class, () -> creditCardImportService.importCsv(file));
@@ -141,6 +142,7 @@ class CreditCardImportServiceTest {
 		CreditCardImportResponse response = new CreditCardImportResponse(
 				10L,
 				"bradesco_2026-07-15.csv",
+				"bradesco",
 				saved.getImportedAt(),
 				2026,
 				7,
@@ -149,7 +151,8 @@ class CreditCardImportServiceTest {
 
 		when(importBatchRepository.existsByUserIdAndFileNameIgnoreCase(USER_ID, "bradesco_2026-07-15.csv"))
 				.thenReturn(false);
-		when(importBatchRepository.existsByUserIdAndReferenceYearAndReferenceMonth(USER_ID, 2026, 7))
+		when(importBatchRepository.existsByUserIdAndCardNameIgnoreCaseAndReferenceYearAndReferenceMonth(
+				USER_ID, "bradesco", 2026, 7))
 				.thenReturn(false);
 		when(csvParser.parse(any())).thenReturn(parseResult);
 		when(creditCardImportMapper.toEntity(line)).thenReturn(new com.financecontrol.entity.CreditCardTransaction());
@@ -161,6 +164,7 @@ class CreditCardImportServiceTest {
 		ArgumentCaptor<ImportBatch> batchCaptor = ArgumentCaptor.forClass(ImportBatch.class);
 		verify(importBatchRepository).save(batchCaptor.capture());
 		assertEquals(USER_ID, batchCaptor.getValue().getUserId());
+		assertEquals("bradesco", batchCaptor.getValue().getCardName());
 		assertEquals(2026, batchCaptor.getValue().getReferenceYear());
 		assertEquals(7, batchCaptor.getValue().getReferenceMonth());
 		assertEquals(10L, result.importBatchId());

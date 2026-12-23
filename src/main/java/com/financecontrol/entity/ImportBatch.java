@@ -24,6 +24,9 @@ public class ImportBatch {
 	@Column(name = "file_name", nullable = false, length = 255)
 	private String fileName;
 
+	@Column(name = "card_name", nullable = false, length = 255)
+	private String cardName;
+
 	@Column(name = "imported_at", nullable = false, updatable = false)
 	private Instant importedAt;
 
@@ -71,6 +74,14 @@ public class ImportBatch {
 
 	public void setFileName(String fileName) {
 		this.fileName = fileName;
+	}
+
+	public String getCardName() {
+		return cardName;
+	}
+
+	public void setCardName(String cardName) {
+		this.cardName = cardName;
 	}
 
 	public Instant getImportedAt() {

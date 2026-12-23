@@ -9,7 +9,17 @@ public final class StatementReferenceMonthExtractor {
 
 	private static final Pattern YEAR_MONTH_PATTERN = Pattern.compile("(20\\d{2}|19\\d{2})-(\\d{2})(?:-\\d{2})?");
 
+	private static final String DEFAULT_CARD_NAME = "Cartão";
+
 	private StatementReferenceMonthExtractor() {
+	}
+
+	/** Card name written before the date, as in "Nubank_2026-11-15.csv". */
+	public static String extractCardName(String fileName) {
+		Matcher matcher = YEAR_MONTH_PATTERN.matcher(fileName);
+		String prefix = matcher.find() ? fileName.substring(0, matcher.start()) : "";
+		String cardName = prefix.replaceAll("^[ _.-]+|[ _.-]+$", "");
+		return cardName.isEmpty() ? DEFAULT_CARD_NAME : cardName;
 	}
 
 	public static YearMonth extractFromFileName(String fileName) {

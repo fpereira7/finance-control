@@ -26,6 +26,7 @@ public class CreditCardImportMapper {
 		return new CreditCardImportResponse(
 				batch.getId(),
 				batch.getFileName(),
+				batch.getCardName(),
 				batch.getImportedAt(),
 				batch.getReferenceYear(),
 				batch.getReferenceMonth(),
@@ -38,6 +39,7 @@ public class CreditCardImportMapper {
 		return new CreditCardImportSummaryResponse(
 				batch.getId(),
 				batch.getFileName(),
+				batch.getCardName(),
 				batch.getImportedAt(),
 				batch.getReferenceYear(),
 				batch.getReferenceMonth(),
@@ -67,6 +69,7 @@ public class CreditCardImportMapper {
 		return new CreditCardImportDetailResponse(
 				batch.getId(),
 				batch.getFileName(),
+				batch.getCardName(),
 				batch.getImportedAt(),
 				batch.getReferenceYear(),
 				batch.getReferenceMonth(),

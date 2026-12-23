@@ -6,6 +6,7 @@ import java.time.Instant;
 public record CreditCardImportSummaryResponse(
 		Long importBatchId,
 		String fileName,
+		String cardName,
 		Instant importedAt,
 		int referenceYear,
 		int referenceMonth,

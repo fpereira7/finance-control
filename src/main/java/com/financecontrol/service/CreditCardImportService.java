@@ -49,19 +49,21 @@ public class CreditCardImportService {
 
 		String fileName = file.getOriginalFilename();
 		YearMonth referenceMonth = StatementReferenceMonthExtractor.extractFromFileName(fileName);
+		String cardName = StatementReferenceMonthExtractor.extractCardName(fileName);
 
 		if (importBatchRepository.existsByUserIdAndFileNameIgnoreCase(userId, fileName)) {
 			throw new BusinessException("File already imported: " + fileName);
 		}
 
-		if (importBatchRepository.existsByUserIdAndReferenceYearAndReferenceMonth(
+		if (importBatchRepository.existsByUserIdAndCardNameIgnoreCaseAndReferenceYearAndReferenceMonth(
 				userId,
+				cardName,
 				referenceMonth.getYear(),
 				referenceMonth.getMonthValue())) {
 			throw new BusinessException(
-					"A credit card statement was already imported for "
+					"A " + cardName + " statement was already imported for "
 							+ referenceMonth
-							+ ". Use a different reference month in the file name.");
+							+ ". For another card, start the file name with its name.");
 		}
 
 		CreditCardStatementParseResult parseResult;
@@ -75,6 +77,7 @@ public class CreditCardImportService {
 		ImportBatch batch = new ImportBatch();
 		batch.setUserId(userId);
 		batch.setFileName(fileName);
+		batch.setCardName(cardName);
 		batch.setReferenceYear(referenceMonth.getYear());
 		batch.setReferenceMonth(referenceMonth.getMonthValue());
 		batch.setRowCount(parseResult.lines().size());

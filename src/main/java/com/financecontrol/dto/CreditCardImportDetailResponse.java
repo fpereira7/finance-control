@@ -7,6 +7,7 @@ import java.util.List;
 public record CreditCardImportDetailResponse(
 		Long importBatchId,
 		String fileName,
+		String cardName,
 		Instant importedAt,
 		int referenceYear,
 		int referenceMonth,

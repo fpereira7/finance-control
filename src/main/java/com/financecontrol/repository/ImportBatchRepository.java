@@ -9,7 +9,11 @@ public interface ImportBatchRepository extends JpaRepository<ImportBatch, Long> 
 
 	boolean existsByUserIdAndFileNameIgnoreCase(Long userId, String fileName);
 
-	boolean existsByUserIdAndReferenceYearAndReferenceMonth(Long userId, int referenceYear, int referenceMonth);
+	boolean existsByUserIdAndCardNameIgnoreCaseAndReferenceYearAndReferenceMonth(
+			Long userId,
+			String cardName,
+			int referenceYear,
+			int referenceMonth);
 
 	List<ImportBatch> findByUserIdAndReferenceYearAndReferenceMonthOrderByImportedAtDesc(
 			Long userId,

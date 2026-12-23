@@ -27,4 +27,11 @@ class StatementReferenceMonthExtractorTest {
 				CsvImportException.class,
 				() -> StatementReferenceMonthExtractor.extractFromFileName("fatura.csv"));
 	}
+
+	@Test
+	void shouldExtractCardNameFromFileName() {
+		assertEquals("Nubank", StatementReferenceMonthExtractor.extractCardName("Nubank_2026-11-15.csv"));
+		assertEquals("Bradesco Amex", StatementReferenceMonthExtractor.extractCardName("Bradesco Amex - 2026-11.csv"));
+		assertEquals("Cartão", StatementReferenceMonthExtractor.extractCardName("2026-11.csv"));
+	}
 }
