@@ -92,6 +92,12 @@ Em ambientes com dados reais, altere a senha ou migre esses registros para uma c
 - `PATCH /api/recurring-expenses/{id}/end` encerra a conta ou remove o fim
 - Meses já pagos não são alterados pelas operações em série
 
+## Visão anual
+
+`GET /api/annual-summary?year=2026` devolve os totais do ano, os 12 meses, as rendas por tipo e empresa e os gastos por categoria. Meses futuros vêm com `forecast: true` e ficam fora dos totais e médias. O cartão conta no mês da fatura.
+
+A categoria de um lançamento do cartão é calculada na leitura: regra do usuário, depois palavras-chave (`CardTransactionClassifier`), depois `OTHER`. `PUT /api/card-category-rules` com `{ "merchantKey", "category" }` define a categoria de um estabelecimento para todos os lançamentos, antigos e futuros.
+
 ## Executar a API
 
 ```bash

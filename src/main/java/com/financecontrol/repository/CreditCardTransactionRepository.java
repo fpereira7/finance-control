@@ -40,5 +40,19 @@ public interface CreditCardTransactionRepository extends JpaRepository<CreditCar
 			""")
 	BigDecimal sumAmountByImportBatchId(@Param("importBatchId") Long importBatchId);
 
+	@Query("""
+			select new com.financecontrol.repository.CardSpending(
+				b.referenceMonth, b.cardName, t.title, sum(t.amount), count(t))
+			from CreditCardTransaction t
+			join t.importBatch b
+			where b.userId = :userId
+			  and b.referenceYear = :year
+			group by b.referenceMonth, b.cardName, t.title
+			order by b.referenceMonth, b.cardName, t.title
+			""")
+	List<CardSpending> findSpendingByUserIdAndReferenceYear(
+			@Param("userId") Long userId,
+			@Param("year") int year);
+
 	List<CreditCardTransaction> findByImportBatchIdOrderByTransactionDateDescIdDesc(Long importBatchId);
 }
