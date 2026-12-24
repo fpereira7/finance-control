@@ -17,5 +17,6 @@ public enum ExpenseCategory {
 	LEISURE,
 	SUBSCRIPTIONS,
 	FEES,
+	INVESTMENT,
 	OTHER
 }
