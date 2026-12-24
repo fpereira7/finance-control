@@ -42,7 +42,8 @@ public interface CreditCardTransactionRepository extends JpaRepository<CreditCar
 
 	@Query("""
 			select new com.financecontrol.repository.CardSpending(
-				b.referenceMonth, b.cardName, t.title, sum(t.amount), count(t))
+				b.referenceMonth, b.cardName, t.title, sum(t.amount),
+				sum(case when t.amount < 0 then -t.amount else 0bd end), count(t))
 			from CreditCardTransaction t
 			join t.importBatch b
 			where b.userId = :userId

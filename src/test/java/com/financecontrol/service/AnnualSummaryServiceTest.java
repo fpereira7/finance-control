@@ -71,8 +71,8 @@ class AnnualSummaryServiceTest {
 		givenSalaries(salary(SalaryType.PJ, "Acme", "1000.00", 1), salary(SalaryType.PJ, "Acme", "5000.00", 4));
 		givenExpenses(expense("300.00", 3), expense("300.00", 4));
 		givenCards(
-				new CardSpending(1, "Nubank", "iFood - NuPay", new BigDecimal("100.00"), 2),
-				new CardSpending(4, "Nubank", "iFood - NuPay", new BigDecimal("900.00"), 1));
+				cardSpending(1, "Nubank", "iFood - NuPay", "100.00", "0", 2),
+				cardSpending(4, "Nubank", "iFood - NuPay", "900.00", "0", 1));
 
 		AnnualSummaryResponse summary = annualSummaryService.getSummary(2026, MARCH);
 
@@ -148,9 +148,9 @@ class AnnualSummaryServiceTest {
 		givenSalaries();
 		givenExpenses(expense("100.00", 1));
 		givenCards(
-				new CardSpending(1, "Bradesco", "ACADEMIA 1/2", new BigDecimal("30.00"), 1),
-				new CardSpending(2, "Nubank", "Academia - Parcela 2/2", new BigDecimal("30.00"), 1),
-				new CardSpending(2, "Nubank", "Estorno de \"Academia\"", new BigDecimal("-10.00"), 1));
+				cardSpending(1, "Bradesco", "ACADEMIA 1/2", "30.00", "0", 1),
+				cardSpending(2, "Nubank", "Academia - Parcela 2/2", "30.00", "0", 1),
+				cardSpending(2, "Nubank", "Estorno de \"Academia\"", "-10.00", "10.00", 1));
 		when(cardCategoryRuleRepository.findByUserId(USER_ID))
 				.thenReturn(List.of(new CardCategoryRule(USER_ID, "academia", ExpenseCategory.HEALTH)));
 
@@ -165,6 +165,27 @@ class AnnualSummaryServiceTest {
 		assertAmount("100.00", health.fixedExpenses());
 		assertAmount("50.00", health.creditCard());
 		assertAmount("150.00", health.total());
+	}
+
+	@Test
+	void shouldShowRefundsAlreadySubtractedFromTheMerchantTotal() {
+		givenSalaries();
+		givenExpenses();
+		givenCards(
+				cardSpending(1, "Nubank", "Nu Seguro Celular", "59.67", "0", 1),
+				cardSpending(2, "Nubank", "Nu Seguro Celular", "-59.67", "59.67", 1),
+				// Charged 30.00 and refunded 10.00 in the same statement.
+				cardSpending(2, "Nubank", "Padaria", "20.00", "10.00", 2),
+				cardSpending(4, "Nubank", "Padaria", "-5.00", "5.00", 1));
+
+		List<AnnualSummaryResponse.MerchantSpending> merchants =
+				annualSummaryService.getSummary(2026, MARCH).merchants();
+
+		assertAmount("20.00", merchants.getFirst().total());
+		assertAmount("10.00", merchants.getFirst().refunded());
+		assertAmount("0", merchants.getLast().total());
+		assertAmount("59.67", merchants.getLast().refunded());
+		assertEquals(2, merchants.getLast().transactionCount());
 	}
 
 	@Test
@@ -183,6 +204,11 @@ class AnnualSummaryServiceTest {
 	private void givenCards(CardSpending... spending) {
 		when(creditCardTransactionRepository.findSpendingByUserIdAndReferenceYear(USER_ID, 2026))
 				.thenReturn(List.of(spending));
+	}
+
+	private CardSpending cardSpending(
+			int month, String card, String title, String amount, String refunded, long count) {
+		return new CardSpending(month, card, title, new BigDecimal(amount), new BigDecimal(refunded), count);
 	}
 
 	private Salary salary(SalaryType type, String description, String amount, int month) {

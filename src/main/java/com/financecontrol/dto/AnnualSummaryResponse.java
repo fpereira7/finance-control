@@ -58,12 +58,16 @@ public record AnnualSummaryResponse(
 	) {
 	}
 
-	/** @param merchantKey identifies the merchant when changing its category */
+	/**
+	 * @param merchantKey identifies the merchant when changing its category
+	 * @param refunded amount given back, already subtracted from the total
+	 */
 	public record MerchantSpending(
 			String merchantKey,
 			String name,
 			ExpenseCategory category,
 			long transactionCount,
+			BigDecimal refunded,
 			BigDecimal total
 	) {
 	}

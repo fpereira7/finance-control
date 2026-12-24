@@ -195,12 +195,14 @@ public class AnnualSummaryService {
 							CardTransactionClassifier.merchantName(spending.title()),
 							CardTransactionClassifier.classify(key, userRules),
 							spending.count(),
+							spending.refunded(),
 							spending.amount()),
 					(current, added) -> new MerchantSpending(
 							key,
 							current.name(),
 							current.category(),
 							current.transactionCount() + added.transactionCount(),
+							current.refunded().add(added.refunded()),
 							current.total().add(added.total())));
 		}
 		return merchants.values().stream()
