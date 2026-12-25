@@ -82,15 +82,19 @@ public class AnnualSummaryService {
 
 		int lastCountedMonth = lastCountedMonth(year, currentMonth);
 		Map<String, BigDecimal[]> cards = cardsByName(cardSpending);
-		List<Month> months = months(salaries, fixedExpenses, cards, lastCountedMonth);
+		List<Month> months = months(
+				salaries, fixedExpenses, cards, invested(fixedExpenses, cardSpending, userRules), lastCountedMonth);
 		List<Month> counted = months.subList(0, lastCountedMonth);
 
 		BigDecimal incomeTotal = sum(counted.stream().map(Month::income).toList());
 		BigDecimal fixedExpensesTotal = sum(counted.stream().map(Month::fixedExpenses).toList());
 		BigDecimal expensesTotal = sum(counted.stream().map(Month::expenses).toList());
-		BigDecimal balance = incomeTotal.subtract(expensesTotal);
+		BigDecimal investedTotal = sum(counted.stream().map(Month::invested).toList());
+		BigDecimal balance = sum(counted.stream().map(Month::balance).toList());
 		int monthsWithMovement = (int) counted.stream()
-				.filter(month -> month.income().signum() != 0 || month.expenses().signum() != 0)
+				.filter(month -> month.income().signum() != 0
+						|| month.expenses().signum() != 0
+						|| month.invested().signum() != 0)
 				.count();
 
 		List<MerchantSpending> merchants = merchants(cardSpending, userRules, lastCountedMonth);
@@ -99,10 +103,11 @@ public class AnnualSummaryService {
 				monthsWithMovement,
 				incomeTotal,
 				fixedExpensesTotal,
-				expensesTotal.subtract(fixedExpensesTotal),
+				sum(counted.stream().flatMap(month -> month.cards().stream()).toList()),
 				expensesTotal,
+				investedTotal,
 				balance,
-				savingsRate(balance, incomeTotal),
+				savingsRate(balance.add(investedTotal), incomeTotal),
 				average(incomeTotal, monthsWithMovement),
 				average(expensesTotal, monthsWithMovement),
 				List.copyOf(cards.keySet()),
@@ -129,10 +134,25 @@ public class AnnualSummaryService {
 		return cards;
 	}
 
+	private BigDecimal[] invested(
+			List<MonthlyExpense> fixedExpenses,
+			List<CardSpending> cardSpending,
+			Map<String, ExpenseCategory> userRules) {
+		BigDecimal[] invested = emptyMonths();
+		fixedExpenses.stream()
+				.filter(expense -> expense.getCategory() == ExpenseCategory.INVESTMENT)
+				.forEach(expense -> add(invested, expense.getDueDate().getMonthValue(), expense.getAmount()));
+		cardSpending.stream()
+				.filter(spending -> CardTransactionClassifier.isInvestment(spending.title(), userRules))
+				.forEach(spending -> add(invested, spending.month(), spending.amount()));
+		return invested;
+	}
+
 	private List<Month> months(
 			List<Salary> salaries,
 			List<MonthlyExpense> fixedExpenses,
 			Map<String, BigDecimal[]> cards,
+			BigDecimal[] invested,
 			int lastCountedMonth) {
 		BigDecimal[] income = emptyMonths();
 		salaries.forEach(salary -> add(income, salary.getPaymentDate().getMonthValue(), salary.getAmount()));
@@ -143,7 +163,7 @@ public class AnnualSummaryService {
 		for (int index = 0; index < MONTHS; index++) {
 			int position = index;
 			List<BigDecimal> cardAmounts = cards.values().stream().map(amounts -> amounts[position]).toList();
-			BigDecimal expenses = fixed[index].add(sum(cardAmounts));
+			BigDecimal expenses = fixed[index].add(sum(cardAmounts)).subtract(invested[index]);
 			months.add(new Month(
 					index + 1,
 					index + 1 > lastCountedMonth,
@@ -151,7 +171,8 @@ public class AnnualSummaryService {
 					fixed[index],
 					cardAmounts,
 					expenses,
-					income[index].subtract(expenses)));
+					invested[index],
+					income[index].subtract(expenses).subtract(invested[index])));
 		}
 		return months;
 	}
@@ -233,10 +254,10 @@ public class AnnualSummaryService {
 				.toList();
 	}
 
-	private BigDecimal savingsRate(BigDecimal balance, BigDecimal income) {
+	private BigDecimal savingsRate(BigDecimal saved, BigDecimal income) {
 		return income.signum() == 0
 				? null
-				: balance.multiply(BigDecimal.valueOf(100)).divide(income, 1, RoundingMode.HALF_UP);
+				: saved.multiply(BigDecimal.valueOf(100)).divide(income, 1, RoundingMode.HALF_UP);
 	}
 
 	private BigDecimal average(BigDecimal total, int months) {

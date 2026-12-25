@@ -189,6 +189,39 @@ class AnnualSummaryServiceTest {
 	}
 
 	@Test
+	void shouldKeepInvestmentsOutOfTheExpenses() {
+		givenSalaries(salary(SalaryType.PJ, "Acme", "1000.00", 1));
+		MonthlyExpense broker = expense("50.00", 1);
+		broker.setCategory(ExpenseCategory.INVESTMENT);
+		MonthlyExpense futureBroker = expense("70.00", 4);
+		futureBroker.setCategory(ExpenseCategory.INVESTMENT);
+		givenExpenses(expense("300.00", 1), broker, futureBroker);
+		givenCards(
+				cardSpending(1, "Nubank", "Pension Fund", "100.00", "0", 1),
+				cardSpending(1, "Nubank", "IOF de \"Pension Fund\"", "4.00", "0", 1),
+				cardSpending(2, "Nubank", "Pension Fund", "80.00", "0", 1),
+				cardSpending(3, "Nubank", "Estorno de \"Pension Fund\"", "-30.00", "30.00", 1));
+		givenInvestmentRule("pension fund");
+
+		AnnualSummaryResponse summary = annualSummaryService.getSummary(2026, MARCH);
+
+		assertAmount("200.00", summary.investedTotal());
+		assertAmount("304.00", summary.expensesTotal());
+		assertAmount("350.00", summary.fixedExpensesTotal());
+		assertAmount("154.00", summary.creditCardTotal());
+		assertAmount("496.00", summary.balance());
+		assertAmount("69.6", summary.savingsRate());
+		// February and March only have investments, and still count as months with movement.
+		assertEquals(3, summary.monthsWithMovement());
+		assertAmount("0", summary.months().get(1).expenses());
+		assertAmount("80.00", summary.months().get(1).invested());
+		assertAmount("-80.00", summary.months().get(1).balance());
+		assertAmount("0", summary.months().get(2).expenses());
+		assertAmount("-30.00", summary.months().get(2).invested());
+		assertAmount("70.00", summary.months().get(3).invested());
+	}
+
+	@Test
 	void shouldRejectInvalidYear() {
 		assertThrows(IllegalArgumentException.class, () -> annualSummaryService.getSummary(1800, MARCH));
 	}
@@ -199,6 +232,11 @@ class AnnualSummaryServiceTest {
 
 	private void givenExpenses(MonthlyExpense... expenses) {
 		when(monthlyExpenseRepository.findAll(any(Specification.class))).thenReturn(List.of(expenses));
+	}
+
+	private void givenInvestmentRule(String merchantKey) {
+		CardCategoryRule rule = new CardCategoryRule(USER_ID, merchantKey, ExpenseCategory.INVESTMENT);
+		when(cardCategoryRuleRepository.findByUserId(USER_ID)).thenReturn(List.of(rule));
 	}
 
 	private void givenCards(CardSpending... spending) {

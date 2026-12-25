@@ -9,7 +9,9 @@ import java.util.List;
  * Every total leaves out the months after the current one, which come marked as forecast.
  *
  * @param monthsWithMovement months used as the divisor of the averages
- * @param savingsRate percentage of the income that was not spent, or null without income
+ * @param expensesTotal fixed expenses and cards, except what was invested
+ * @param investedTotal fixed expenses and card transactions of the investment category
+ * @param savingsRate percentage of the income that was not spent, investments included, or null without income
  * @param cardNames order of {@link Month#cards()}
  */
 public record AnnualSummaryResponse(
@@ -19,6 +21,7 @@ public record AnnualSummaryResponse(
 		BigDecimal fixedExpensesTotal,
 		BigDecimal creditCardTotal,
 		BigDecimal expensesTotal,
+		BigDecimal investedTotal,
 		BigDecimal balance,
 		BigDecimal savingsRate,
 		BigDecimal averageIncome,
@@ -37,6 +40,7 @@ public record AnnualSummaryResponse(
 			BigDecimal fixedExpenses,
 			List<BigDecimal> cards,
 			BigDecimal expenses,
+			BigDecimal invested,
 			BigDecimal balance
 	) {
 	}

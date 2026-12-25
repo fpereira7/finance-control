@@ -86,6 +86,10 @@ public final class CardTransactionClassifier {
 				.orElse(ExpenseCategory.OTHER);
 	}
 
+	public static boolean isInvestment(String title, Map<String, ExpenseCategory> userRules) {
+		return classify(merchantKey(title), userRules) == ExpenseCategory.INVESTMENT;
+	}
+
 	private static Keywords keywords(ExpenseCategory category, String regex) {
 		return new Keywords(category, Pattern.compile(regex));
 	}
