@@ -54,9 +54,11 @@ copy_production() {
 	drop_new_database
 	local_psql postgres -c "create database $NEW_DB"
 	# Postgres 16 does not know transaction_timeout, and "public" already exists in a new database.
+	# pg_attver is an internal marker that Supabase adds to the columns and plain Postgres rejects.
 	docker run --rm --env-file "$ENV_FILE" "$DUMP_IMAGE" \
 		pg_dump --no-password --schema=public --no-owner --no-privileges \
 		| sed -e '/^SET transaction_timeout = 0;$/d' \
+			-e '/^ALTER TABLE ONLY .* ALTER COLUMN .* SET (pg_attver=[0-9]*);$/d' \
 			-e 's/^CREATE SCHEMA public;$/CREATE SCHEMA IF NOT EXISTS public;/' \
 		| local_psql "$NEW_DB" --single-transaction >/dev/null \
 		|| fail "a cópia falhou. O banco local não foi alterado."
