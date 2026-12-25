@@ -51,6 +51,30 @@ docker compose up -d
 
 PostgreSQL em `localhost:5433`, banco `finance_control` (usuário/senha: `postgres`/`postgres`).
 
+### Testar com dados de produção
+
+`scripts/copy-prod-to-local.sh` troca o banco local por uma cópia da produção, com usuários e senhas. O login local passa a ser o mesmo da produção. A produção só é lida, e o destino é sempre o container `finance-control-db`.
+
+Na primeira vez, crie `~/.config/finance-control/prod-db.env` com permissão 600, sem aspas nos valores:
+
+```
+PGHOST=<host do pooler do Supabase>
+PGPORT=5432
+PGDATABASE=postgres
+PGSSLMODE=require
+PGUSER=<SPRING_DATASOURCE_USERNAME do Render>
+PGPASSWORD=<SPRING_DATASOURCE_PASSWORD do Render>
+```
+
+Fluxo de cada mudança:
+
+1. Pare o backend local e rode `./scripts/copy-prod-to-local.sh`.
+2. Ligue o backend na branch nova. As migrações novas rodam sobre a cópia.
+3. Valide em `http://localhost:4200`.
+4. Publique o backend e depois o frontend.
+
+O banco anterior vira `finance_control_backup`, substituído a cada cópia. O da primeira cópia recebe a data no nome e não é apagado.
+
 ## Autenticação
 
 Endpoints públicos:

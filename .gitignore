@@ -35,3 +35,6 @@ build/
 
 ### Frontend (separate git repo) ###
 frontend/
+
+### Personal data ###
+scripts/insert-francisco-user.sql
